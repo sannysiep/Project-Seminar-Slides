@@ -105,14 +105,15 @@ function widget(){const d=el.querySelector('.w');cur={};last='';if(!d)return;
 hush();S.drop=0;
 d.innerHTML=ui[d.dataset.w]()+`<button id="drop">${{fall:'▶ Play',syrup:'▶ Drop',drop:'▶ Drop',traj:'▶ Throw'}[d.dataset.w]} 🔊</button>`+'<canvas id="cv" width="1280" height="500"></canvas><div class="out" id="out"></div>';
 d.querySelectorAll('[data-k]').forEach(e=>e.oninput=()=>{const k=e.dataset.k;S[k]=e.value;S.drop=0;hush();const v=d.querySelector(`[data-v="${k}"]`);if(v)v.textContent=e.value;send({S})});
-d.querySelectorAll('input,select').forEach(e=>e.addEventListener('change',()=>e.blur()));d.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>{S[e.dataset.s]=e.dataset.val;S.drop=0;hush();marks();e.blur();send({S})});$('drop').onclick=()=>{$('drop').blur();S.drop=Date.now();send({S});if(!aud)sounds(d.dataset.w)}}
+d.querySelectorAll('input,select').forEach(e=>e.addEventListener('change',()=>e.blur()));d.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>{S[e.dataset.s]=e.dataset.val;S.drop=0;hush();marks();e.blur();send({S})});$('drop').onclick=()=>{$('drop').blur();S.drop=Date.now();send({S});sounds(d.dataset.w)}}
 // ===== sounds (made by the browser, no sound files needed) =====
 let AC,muted=false,playing=[];
 function hush(){playing.forEach(o=>{try{o.stop()}catch(e){}});playing=[]}
 function tone(at,f,len,type='sine',vol=.25,to=f){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+len);
 g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len+.05);playing.push(o)}
-const thud=at=>{tone(at,190,.45,'sine',.8,45);tone(at,400,.12,'triangle',.3,80)},ding=at=>{tone(at,880,.7);tone(at,1320,.7,'sine',.12)};
-function sounds(w){hush();if(muted)return;AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();const m=model(w);
+const thud=at=>{tone(at,320,.45,'triangle',.9,90);tone(at,700,.12,'square',.25,150)},ding=at=>{tone(at,880,.7);tone(at,1320,.7,'sine',.12)};
+function wake(){if(navigator.audioSession)navigator.audioSession.type='playback';AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()} // 'playback' ignores the iPhone silent switch
+function sounds(w){hush();if(muted)return;wake();const m=model(w);
 if(w==='drop'){const slow=Math.max(1,m.T/7);tone(0,900,.15,'sine',.2,300);ding(m.t0/slow);thud(m.T/slow)} // ding = no drag lands, thud = with drag lands
 if(w==='syrup'){tone(0,500,.2,'sine',.35,120);for(let k=1;k<4;k++)tone(m.T*k/4,700,.08,'square',.1);thud(m.T);ding(m.T)} // one tick per cm: even ticks = constant speed
 if(w==='fall'){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime,top=m.p[120][1];o.type='triangle';
@@ -168,7 +169,8 @@ $('notes').onclick=()=>{panel=!panel;$('side').hidden=!panel;fit()};
 $('present').onclick=()=>{win=open(location.href.split('#')[0]+'#audience','aud','width=960,height=540');if(!win)alert('Allow pop-ups, then press Present again.')};
 $('script').oninput=()=>{(SCRIPTS[me]=SCRIPTS[me]||{})['s'+i]=$('script').value;save(`scripts/${me}/s${i}`,$('script').value)};
 el.addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!el.contains(document.activeElement)){stale=false;applySlides(shared)}}));
-$('mute').onclick=()=>{muted=!muted;hush();$('mute').textContent=muted?'🔇 Sound off':'🔊 Sound on';$('mute').blur()};
+$('mute').onclick=()=>{muted=!muted;hush();$('mute').textContent=muted?'🔇 Sound off':'🔊 Sound on';if(!muted){wake();ding(0)} // test chime
+$('mute').blur()};
 $('lock').onclick=()=>{if(edit)keep();edit=!edit;$('lock').textContent=edit?'✏️ Editing (click to lock)':'🔒 Locked (click to edit)';show()};
 el.oninput=e=>{if(edit&&!e.target.matches('input,select'))keep()};
 function choose(done){const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{const im=new Image();im.onload=()=>{const q=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*q;c.height=im.height*q;c.getContext('2d').drawImage(im,0,0,c.width,c.height);let u=c.toDataURL('image/webp',.8);if(!u.startsWith('data:image/webp'))u=c.toDataURL('image/png');done(u)};im.src=URL.createObjectURL(f.files[0])};f.click()}
